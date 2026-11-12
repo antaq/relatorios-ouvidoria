@@ -2,7 +2,7 @@
 <!-- Autoria exclusiva do código-fonte e da lógica de implementação: Caio Fábio Alves da Silva. -->
 <!--
   ╔══════════════════════════════════════════════════════════════╗
-  ║  sistema/index.html — VISUALIZADOR DE SLIDES (palco principal)
+  ║  enquetes-2026/index.html — VISUALIZADOR DE SLIDES
   ╠══════════════════════════════════════════════════════════════╣
   ║  Carrega cada slide em um iframe e controla a navegação.
   ║  O QUE ATUALIZAR:
@@ -16,7 +16,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apresentação Trimestral</title>
+  <title>Relatório Anual de Enquetes do Conselho de Usuários — ANTAQ 2026</title>
   <link rel="icon" type="image/png"
     href="Imagens/logomarca_Ouvidoria.png" />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" />
@@ -257,12 +257,26 @@
       font-size: 12px;
     }
 
-    /* Slide dots */
+    /* Slide dots — este relatório tem ~95 telas, então a régua rola
+       horizontalmente em telas estreitas em vez de esticar a doca. */
     .nav-dots {
       display: flex;
       gap: 2px;
       align-items: center;
       margin: 0 6px;
+      max-width: 56vw;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 4px 0;
+    }
+
+    .nav-dots::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-dots button {
+      flex: 0 0 auto;
     }
 
     .nav-dots button {
@@ -614,51 +628,84 @@
     </div>
   </div>
 
+  <script src="dados-enquetes.js"></script>
   <script>
     // ╔══════════════════════════════════════════════════════════════╗
     // ║  ESTRUTURA DA APRESENTAÇÃO — fonte única da ordem             ║
     // ╠══════════════════════════════════════════════════════════════╣
-    // ║  Abertura + 6 blocos temáticos (estrutura definida pelo Caio):║
-    // ║   1 Visão Geral · 2 A Ouvidoria da ANTAQ · 3 SAC · 4 STAI ·   ║
+    // ║  Abertura + 6 blocos temáticos:                              ║
+    // ║   1 Visão Geral das Ouvidorias · 2 A Ouvidoria da ANTAQ ·    ║
+    // ║   3 Carta de Serviços · 4 Conselho de Usuários ·             ║
     // ║   5 Considerações Finais · 6 Apêndice.                       ║
-    // ║  (O antigo bloco "Sobras" foi arquivado fora do projeto.)    ║
-    // ║  Para reordenar: mova arquivos aqui. `slides`, o contador,    ║
+    // ║  Para reordenar: mova arquivos aqui. `slides`, o contador e   ║
     // ║  os dots derivam disto.                                       ║
     // ║  `tint` = variação de opacidade do azul (0..1) usada nos dots.║
     // ╚══════════════════════════════════════════════════════════════╝
+    // As telas de enquete não são listadas uma a uma: elas saem de
+    // dados-enquetes.js, na ordem SOG → SRG → SAF → SFC. Cada enquete ocupa
+    // DUAS telas — `&p=1` com as questões 1 e 2 (rosca) e `&p=2` com as
+    // questões 3 e 4 (barras) mais as sugestões. As enquetes em que ninguém
+    // usou o serviço (`q2` nulo) não têm questões 2 a 5, então ficam em uma
+    // tela só. Publicar/retirar uma enquete = mexer só no .js.
+    const telasEnquetes = [];
+    ['SOG', 'SRG', 'SAF', 'SFC'].forEach((sigla) => {
+      ENQUETES.filter((e) => e.sup === sigla)
+        .sort((a, b) => a.num - b.num)
+        .forEach((e) => {
+          const base = 'slide-enquete.html?e=' + e.id;
+          telasEnquetes.push(base + '&p=1');
+          if (e.q2) telasEnquetes.push(base + '&p=2');
+        });
+    });
+
     const deck = [
       {
         block: 'Abertura', short: 'Abertura', tint: 0.35, //4 slides
-        files: ['slide-00.html', 'slide-34.html', 'slide-msg-ouvidora.html', 'slide-01.html'],
+        files: ['slide-00.html', 'slide-01.html', 'slide-02.html', 'slide-03.html'],
       },
       {
         block: 'Bloco 1 · Visão Geral das Ouvidorias públicas', short: 'Visão Geral', tint: 1, //6 slides
-        files: ['capa-bloco-1.html', 'slide-ctx-01.html', 'slide-atribuicoes-01.html', 'slide-principios-01.html', 'slide-diretrizes-01.html', 'slide-diretrizes-02.html'],
+        files: ['capa-bloco-1.html', 'slide-04.html', 'slide-05.html', 'slide-06.html', 'slide-07.html', 'slide-08.html'],
       },
       {
-        block: 'Bloco 2 · A Ouvidoria da ANTAQ', short: 'A Ouvidoria da ANTAQ', tint: 0.85, //12 slides
-        files: ['capa-bloco-2.html', 'slide-03c.html', 'slide-canais-atend.html', 'slide-falabr-faq.html', 'slide-ouvidoria-geral.html', 'slide-25.html', 'slide-CnsU.html', 'slide-CnsU2.html', 'slide-17b.html', 'slide-17e.html', 'slide-07.html'],
+        block: 'Bloco 2 · A Ouvidoria da ANTAQ', short: 'A Ouvidoria da ANTAQ', tint: 0.85, //3 slides
+        files: ['capa-bloco-2.html', 'slide-09.html', 'slide-10.html'],
       },
       {
-        block: 'Bloco 3 · Seção de Apoio ao Cidadão — SAC', short: 'SAC', tint: 0.7, //12 slides
-        files: ['capa-bloco-3.html', 'slide-sac-apres.html', 'slide-sac-ativ.html', 'slide-14.html', 'slide-canal.html', 'slide-17d.html', 'slide-04.html', 'slide-05.html', 'slide-08.html', 'slide-ctx-03.html', 'slide-11.html', 'slide-12.html'],
+        // Ordem do documento-fonte: apresentação (p.16) → 33 serviços (p.17) →
+        // serviços por superintendência (p.18–20) → números (p.21) →
+        // evolução histórica 2021–2026 (fecha o bloco).
+        block: 'Bloco 3 · Carta de Serviços da ANTAQ', short: 'Carta de Serviços', tint: 0.7, //7 slides
+        files: ['capa-bloco-3.html', 'slide-11.html', 'slide-carta-32servicos.html?p=1', 'slide-carta-32servicos.html?p=2', 'slide-12.html', 'slide-13.html', 'slide-14.html'],
       },
       {
-        block: 'Bloco 4 · Seção de Transparência e Acesso à Informação — STAI', short: 'STAI', tint: 0.55, //13 slides
-        files: ['capa-bloco-4.html', 'slide-4a.html', 'slide-22.html', 'slide-23.html', 'slide-18.html', 'slide-20.html', 'slide-qa-geral.html', 'slide-tramit-uorg.html', 'slide-resp-unidade.html', 'slide-pda.html', 'slide-qa-dados-abertos.html', 'slide-21.html'],
+        // Ordem escolhida na revisão (não segue mais o documento-fonte):
+        // "Como se tornar conselheiro" → "Conselho em números" → Metodologia
+        // (5 etapas) → Estrutura das enquetes. O slide de fluxo da consulta
+        // foi removido do deck.
+        block: 'Bloco 4 · Conselho de Usuários da ANTAQ', short: 'Conselho de Usuários', tint: 0.55,
+        files: [
+          'capa-bloco-4.html',
+          'slide-15.html', 'slide-16.html', 'slide-17.html',
+          'slide-18.html', 'slide-19.html',
+          'slide-20.html',
+          'slide-tabela-enquetes.html?p=1', 'slide-tabela-enquetes.html?p=2',
+          ...telasEnquetes,
+        ],
       },
       {
+        // slide-resultados-perspectivas.html unificou os dois slides antigos de
+        // resultados (órgão/cidadão + "para ambos") num stepper de 3
+        // perspectivas, no mesmo formato do slide-19; o convite para novos
+        // conselheiros que fechava o bloco virou o overlay (tecla C) daquele
+        // slide. slide-resultados-orgao.html e slide-22.html saíram do deck.
         block: 'Bloco 5 · Considerações Finais', short: 'Considerações Finais', tint: 0.4, //3 slides
-        files: ['capa-bloco-5.html', 'slide-09.html', 'slide-conclusao.html'],
+        files: ['capa-bloco-5.html', 'slide-21.html', 'slide-resultados-perspectivas.html'],
       },
       {
-        block: 'Bloco 6 · Apêndice', short: 'Apêndice', tint: 0.3, //7 slides
-        files: ['capa-bloco-6.html', 'slide-31.html', 'slide-29.html', 'slide-29b.html', 'slide-30.html', 'slide-32.html', 'slide-35.html'],
+        block: 'Bloco 6 · Apêndice', short: 'Apêndice', tint: 0.3, //6 slides
+        files: ['capa-bloco-6.html', 'slide-23.html', 'slide-24.html', 'slide-25.html', 'slide-26.html', 'slide-27.html'],
       },
-      // Bloco "Sobras" (capas desativadas / slides a revisar) foi ARQUIVADO fora do projeto
-      // em jul/2026 — os 21 arquivos foram movidos para a pasta "sobras-relatorio" na
-      // Área de Trabalho. Se precisar reativar algum, traga o arquivo de volta para
-      // sistema/ e re-adicione o nome aqui no deck.
     ];
 
     // Deriva `slides` (governa a navegação) + `meta` paralelo com o
@@ -699,6 +746,10 @@
         const on = i === current - 1;
         dot.classList.toggle('active', on);
         dot.setAttribute('aria-current', on ? 'true' : 'false');
+        // Mantém o slide atual visível quando a régua de dots está rolando
+        if (on && dot.scrollIntoView) {
+          dot.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
       });
     }
 
@@ -720,7 +771,7 @@
     // Close presentation: returns to root index, or closes tab if opened from there
     function closePresentation() {
       if (window.opener) { window.close(); }
-      else { window.location.href = '../index.html'; }
+      else { window.location.href = '../../index.html'; }
     }
 
     // Fullscreen
@@ -835,6 +886,58 @@
     scaleFrame();
     window.addEventListener('resize', scaleFrame);
     new ResizeObserver(scaleFrame).observe(stage);
+
+    /* ---- confirmacao de download do PPTX ---- */
+    const ARQUIVO_PPTX = 'Relatorio-Anual-Enquetes-Conselho-de-Usuarios-ANTAQ-2026.pptx';
+    const pptxOverlay = document.getElementById('pptxOverlay');
+    const pptxBtn = document.getElementById('pptxBtn');
+
+    function togglePptx(estado) {
+      const aberto = typeof estado === 'boolean'
+        ? pptxOverlay.classList.toggle('visible', estado)
+        : pptxOverlay.classList.toggle('visible');
+      if (aberto) document.getElementById('pptxSim').focus();
+      else if (pptxBtn) pptxBtn.focus();
+    }
+
+    if (pptxBtn) pptxBtn.addEventListener('click', () => togglePptx(true));
+    document.getElementById('pptxNao').addEventListener('click', () => togglePptx(false));
+    pptxOverlay.addEventListener('click', (e) => { if (e.target === pptxOverlay) togglePptx(false); });
+
+    document.getElementById('pptxSim').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = ARQUIVO_PPTX;
+      a.download = ARQUIVO_PPTX;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      togglePptx(false);
+    });
+
+    /* ---- Ctrl+M volta para o menu de relatorios ---- */
+    const MENU_URL = '../../index.html';
+
+    function irParaMenu() { window.location.href = MENU_URL; }
+
+    function ehCtrlM(e) { return (e.ctrlKey || e.metaKey) && (e.key === 'm' || e.key === 'M'); }
+
+    document.addEventListener('keydown', (e) => {
+      if (ehCtrlM(e)) { e.preventDefault(); irParaMenu(); }
+    });
+
+    /* o slide vive num iframe e captura o teclado; quando a origem permite,
+       o mesmo atalho e anexado la dentro a cada troca de slide */
+    function armarAtalhoNoSlide() {
+      try {
+        const doc = frame.contentDocument;
+        if (!doc || doc.__menuArmado) return;
+        doc.__menuArmado = true;
+        doc.addEventListener('keydown', (e) => {
+          if (ehCtrlM(e)) { e.preventDefault(); irParaMenu(); }
+        });
+      } catch (err) { /* origem diferente: o postMessage do a11y.js cobre */ }
+    }
+    frame.addEventListener('load', armarAtalhoNoSlide);
   </script>
   <script src="a11y.js" defer></script>
 </body>
