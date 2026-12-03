@@ -35,10 +35,6 @@
     href="Imagens/logomarca_Ouvidoria.png" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Open+Sans:wght@400;600&display=swap"
     rel="stylesheet" />
-  <!-- Usadas só pelo botão "Baixar PowerPoint": tiram um print de cada slide
-       e montam um .pptx no navegador, sem servidor. -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <link rel="stylesheet" href="a11y.css" />
   <style>
     /* Página física = 16:9 landscape → o slide preenche 100% sem bordas */
@@ -123,7 +119,7 @@
 
     .btn-pptx { background: #F2A900; color: #103050; }
     .btn-pptx:hover { background: #d99400; }
-    .btn-pptx[disabled] { background: #475569; color: #fff; cursor: progress; }
+    .btn-pptx { display: inline-block; text-decoration: none; }
 
     .prog {
       width: 190px;
@@ -360,8 +356,8 @@
     </div>
     <div class="prog" id="prog"><i></i></div>
     <div class="toolbar-actions">
-      <button class="btn-pptx" id="btnPptx"
-        title="Cada slide vira uma imagem dentro de um arquivo .pptx — não é editável">📊 Baixar PowerPoint</button>
+      <a class="btn-pptx" href="Relatorio-Anual-Enquetes-Conselho-de-Usuarios-ANTAQ-2026.pptx" download="Relatorio-Anual-Enquetes-Conselho-de-Usuarios-ANTAQ-2026.pptx"
+        title="Baixar o arquivo PowerPoint (.pptx) do relatório">📊 Baixar PowerPoint</a>
       <button class="btn-print" id="btnPrint">🖨️ Preparar impressão</button>
     </div>
   </div>
@@ -615,226 +611,8 @@
       paginas.forEach(p => { p.dataset.fixo = '1'; montar(p); });
     });
 
-    // Guardada porque o PowerPoint precisa esperar os anexos existirem.
-    const anexosProntos = gerarAnexos();
+    gerarAnexos();
 
-    /* ════════════════════════════════════════════════════════════════════
-       6. BAIXAR POWERPOINT (cru) — cada página vira uma imagem dentro do
-          .pptx: os slides são capturados numa iframe escondida de
-          1920×1080, e as páginas de anexo, direto do DOM daqui. Não mexe
-          nos iframes de `.sheets` usados pela impressão, nem nos arquivos
-          de slide — todo ajuste de captura é injetado na hora.
-       ════════════════════════════════════════════════════════════════════ */
-    const btnPptx = document.getElementById('btnPptx');
-
-    /* Cada imagem sai em 3840×2160 (o dobro do canvas do deck): o texto
-       aguenta zoom e projeção sem serrilhar. */
-    const PPTX_LARGURA = 3840;
-    const PPTX_JPEG = 0.9;
-
-    /* CSS que vale só durante a captura.
-       Animação e transição morrem para o print não pegar um quadro do meio
-       do caminho — mas SEM tocar em `opacity`/`transform`: forçar
-       `opacity:1` acendia os overlays fechados dos slides 19 e 23 a 26
-       (que se escondem só com `opacity:0`, sem `visibility`/`display`), e
-       o .pptx saía com um véu azul e um cartão modal por cima do slide.
-       O que é transitório por natureza sai de cena de vez. */
-    const CSS_CAPTURA =
-      '*{animation:none!important;transition:none!important}' +
-      '.overlay,.ctx-overlay,.svc-pop{display:none!important}';
-
-    /* Ajustes por slide — a chave é o arquivo sem a query string, porque as
-       telas de enquete chegam como `slide-enquete.html?e=8270&p=1`. */
-    const AJUSTES_CAPTURA = {
-      // O slide já tem o modo de visão geral pronto (`body.modo-grade`):
-      // captura as 5 etapas em vez da etapa 1 sozinha, que é o estado
-      // inicial e o que vinha saindo no PowerPoint.
-      'slide-19.html': { classeBody: 'modo-grade', esconder: '.dicas, .ctx-bar .ctx-btn' },
-      // Mesmo caso: as 3 perspectivas (25 resultados) em vez da 1ª sozinha.
-      'slide-resultados-perspectivas.html': { classeBody: 'modo-grade', esconder: '.dicas, .ctx-bar .ctx-btn' },
-      // Controles que só servem com mouse — numa imagem estática são ruído.
-      'slide-14.html': { esconder: '.filtro' },
-      'slide-enquete.html': { esconder: '.btn-modo' },
-    };
-
-    function imagemParaDataUrl(src) {
-      return fetch(src)
-        .then((res) => res.blob())
-        .then((blob) => new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        }));
-    }
-
-    function injetarStyle(doc, css) {
-      const st = doc.createElement('style');
-      st.textContent = css;
-      doc.head.appendChild(st);
-      return st;
-    }
-
-    /* Fontes embutidas. No modo foreignObjectRendering o navegador não
-       carrega recurso externo: Font Awesome e Google Fonts não chegam na
-       captura, então os ícones saíam vazios e o texto caía numa fonte de
-       sistema — com métrica diferente, o que desalinhava e cortava frases.
-       Baixar o CSS das fontes e trocar cada url() por um data: URI resolve.
-       Roda uma vez só e o resultado serve para as ~100 páginas. */
-    let cssFontes = null;
-    async function carregarFontesInline() {
-      if (cssFontes !== null) return cssFontes;
-      const folhas = [
-        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
-        'https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800;900&family=Open+Sans:ital,wght@0,400;0,600;1,400&display=swap',
-      ];
-      let out = '';
-      for (const href of folhas) {
-        try {
-          let css = await (await fetch(href)).text();
-          // O CSS do Font Awesome aponta os arquivos por caminho relativo
-          // (`../webfonts/…`), daí resolver contra o href da folha.
-          for (const m of [...css.matchAll(/url\((['"]?)([^)'"]+)\1\)/g)]) {
-            if (!/\.(woff2?|ttf)(\?|$)/i.test(m[2])) continue;
-            try {
-              const dataUrl = await imagemParaDataUrl(new URL(m[2], href).href);
-              css = css.replace(m[0], 'url(' + dataUrl + ')');
-            } catch (e) { /* mantém a URL original se a rede falhar */ }
-          }
-          out += css + '\n';
-        } catch (e) { /* folha indisponível: segue sem ela */ }
-      }
-      cssFontes = out;
-      return out;
-    }
-
-    // O html2canvas com foreignObjectRendering (necessário pro CSS do
-    // Tailwind vindo de CDN renderizar certo) não embute direito <img> de
-    // documentos dentro de iframe — troca o `src` por um data: URI antes
-    // da captura, senão a logomarca das capas sai quebrada no .pptx.
-    async function inlinarImagens(doc) {
-      const imgs = Array.from(doc.querySelectorAll('img'));
-      await Promise.all(imgs.map(async (img) => {
-        const src = img.getAttribute('src');
-        if (!src || src.startsWith('data:')) return;
-        try {
-          img.src = await imagemParaDataUrl(new URL(src, doc.baseURI).href);
-        } catch (e) { /* mantém como está se falhar */ }
-      }));
-    }
-
-    function prepararIframePptx(iframe, src) {
-      return new Promise((resolve) => {
-        iframe.addEventListener('load', async function onLoad() {
-          iframe.removeEventListener('load', onLoad);
-          try {
-            const doc = iframe.contentDocument;
-            injetarStyle(doc, CSS_CAPTURA);
-            if (cssFontes) injetarStyle(doc, cssFontes);
-
-            const ajuste = AJUSTES_CAPTURA[src.split('?')[0]];
-            if (ajuste) {
-              if (ajuste.classeBody) doc.body.classList.add(ajuste.classeBody);
-              if (ajuste.esconder) injetarStyle(doc, ajuste.esconder + '{display:none!important}');
-            }
-
-            await inlinarImagens(doc);
-            // Sem esperar a fonte ficar pronta, a captura pega o texto no
-            // fallback e a métrica muda.
-            if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
-          } catch (e) { /* segue mesmo assim */ }
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        });
-        iframe.src = src;
-      });
-    }
-
-    async function gerarPPTX() {
-      const original = btnPptx.textContent;
-      btnPptx.disabled = true;
-
-      // 1920×1080: os slides usam `html{font-size:26px}` fixo (não relativo
-      // ao viewport) — capturar numa largura menor faz título/cards
-      // quebrarem linha de um jeito que o CSS não previu, sobrepondo
-      // conteúdo. 1920×1080 é a resolução em que o deck foi desenhado.
-      const stage = document.createElement('iframe');
-      stage.style.cssText = 'position:fixed; left:-99999px; top:0; width:1920px; height:1080px; border:0;';
-      document.body.appendChild(stage);
-
-      try {
-        btnPptx.textContent = 'Preparando…';
-        // Os anexos são montados de forma assíncrona no carregamento da
-        // página; sem esperar, o .pptx pode sair sem eles.
-        await anexosProntos;
-        await carregarFontesInline();
-        // As páginas de anexo são capturadas do DOM deste documento, então
-        // ele também precisa das fontes embutidas — uma vez só.
-        if (cssFontes && !document.body.dataset.fontesPptx) {
-          injetarStyle(document, cssFontes);
-          document.body.dataset.fontesPptx = '1';
-          if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        }
-
-        // Monta todos os slides em lotes, do mesmo jeito que a impressão faz.
-        const alvos = paginas.filter(p => p.dataset.file);
-        const LOTE = 4;
-        for (let i = 0; i < alvos.length; i += LOTE) {
-          const lote = alvos.slice(i, i + LOTE);
-          await Promise.all(lote.map(p => {
-            p.dataset.fixo = '1';
-            const f = p.querySelector('iframe') || montar(p);
-            return p.dataset.montado === '1' && f && !f.dataset.pptxPronto
-              ? esperar(f).then(() => { f.dataset.pptxPronto = '1'; })
-              : Promise.resolve();
-          }));
-        }
-
-        // Ordem do documento: cada anexo já está logo depois do slide de
-        // origem, então percorrer as páginas dá a sequência final do .pptx.
-        const paginasPptx = [...document.querySelectorAll('#sheets .page')];
-        const pptx = new PptxGenJS();
-        pptx.layout = 'LAYOUT_WIDE';
-
-        for (let i = 0; i < paginasPptx.length; i++) {
-          const page = paginasPptx[i];
-          btnPptx.textContent = 'Gerando ' + (i + 1) + '/' + paginasPptx.length + '…';
-          let canvas;
-          if (page.dataset.file) {
-            await prepararIframePptx(stage, page.dataset.file);
-            canvas = await html2canvas(stage.contentDocument.body, {
-              foreignObjectRendering: true,
-              useCORS: true,
-              width: 1920,
-              height: 1080,
-              scale: PPTX_LARGURA / 1920,
-              backgroundColor: '#ffffff'
-            });
-          } else {
-            // Página de anexo: DOM comum, CSS local, sem Tailwind de CDN —
-            // o renderizador padrão do html2canvas dá conta e sai mais fiel
-            // do que o foreignObject.
-            canvas = await html2canvas(page, {
-              useCORS: true,
-              scale: PPTX_LARGURA / page.offsetWidth,
-              backgroundColor: '#ffffff'
-            });
-          }
-          pptx.addSlide().addImage({ data: canvas.toDataURL('image/jpeg', PPTX_JPEG), x: 0, y: 0, w: 13.333, h: 7.5 });
-        }
-
-        btnPptx.textContent = 'Salvando…';
-        await pptx.writeFile({ fileName: 'Relatorio-Conselho-Usuarios-2026.pptx' });
-      } catch (err) {
-        console.error('Falha ao gerar o PowerPoint:', err);
-        alert('Não foi possível gerar o PowerPoint. Veja o console para detalhes.');
-      } finally {
-        document.body.removeChild(stage);
-        btnPptx.textContent = original;
-        btnPptx.disabled = false;
-      }
-    }
-
-    btnPptx.addEventListener('click', gerarPPTX);
   </script>
   <script src="a11y.js" defer></script>
 </body>

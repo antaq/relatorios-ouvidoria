@@ -11,8 +11,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Open+Sans:wght@400;600&display=swap"
     rel="stylesheet" />
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <link rel="stylesheet" href="a11y.css" />
   <style>
 
@@ -97,7 +95,7 @@
 
     .btn-pptx { background: #F2A900; color: #103050; }
     .btn-pptx:hover { background: #d99400; }
-    .btn-pptx[disabled] { background: #475569; color: #fff; cursor: progress; }
+    .btn-pptx { display: inline-block; text-decoration: none; }
 
     .prog {
       width: 190px;
@@ -333,8 +331,8 @@
     </div>
     <div class="prog" id="prog"><i></i></div>
     <div class="toolbar-actions">
-      <button class="btn-pptx" id="btnPptx"
-        title="Cada slide vira uma imagem dentro de um arquivo .pptx — não é editável">📊 Baixar PowerPoint</button>
+      <a class="btn-pptx" href="Relatorio-Trimestral-2026-3T.pptx" download="Relatorio-Trimestral-2026-3T.pptx"
+        title="Baixar o arquivo PowerPoint (.pptx) do relatório">📊 Baixar PowerPoint</a>
       <button class="btn-print" id="btnPrint">🖨️ Preparar impressão</button>
     </div>
   </div>
@@ -551,237 +549,9 @@
     });
 
 
-    const anexosProntos = gerarAnexos();
+    gerarAnexos();
 
 
-    const btnPptx = document.getElementById('btnPptx');
-
-
-    const PPTX_LARGURA = 1920;
-    const PPTX_JPEG = 0.88;
-
-
-    const CSS_CAPTURA =
-      '*{animation:none!important;transition:none!important}' +
-      '.overlay,.base-pop,.svc-pop{display:none!important}';
-
-
-
-
-    const AJUSTES_CAPTURA = RELATORIO.capturaPptx || {};
-
-
-
-
-    const cacheDataUrl = new Map();
-    function imagemParaDataUrl(src) {
-      if (cacheDataUrl.has(src)) return cacheDataUrl.get(src);
-      const p = fetch(src)
-        .then((res) => res.blob())
-        .then((blob) => new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        }))
-        .catch((e) => { cacheDataUrl.delete(src); throw e; });
-      cacheDataUrl.set(src, p);
-      return p;
-    }
-
-    function injetarStyle(doc, css) {
-      const st = doc.createElement('style');
-      st.textContent = css;
-      doc.head.appendChild(st);
-      return st;
-    }
-
-
-    let cssFontes = null;
-    async function carregarFontesInline() {
-      if (cssFontes !== null) return cssFontes;
-      const folhas = [
-        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
-        'https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800;900&family=Open+Sans:ital,wght@0,400;0,600;1,400&display=swap',
-      ];
-      let out = '';
-      for (const href of folhas) {
-        try {
-          let css = await (await fetch(href)).text();
-
-
-          for (const m of [...css.matchAll(/url\((['"]?)([^)'"]+)\1\)/g)]) {
-            if (!/\.(woff2?|ttf)(\?|$)/i.test(m[2])) continue;
-            try {
-              const dataUrl = await imagemParaDataUrl(new URL(m[2], href).href);
-              css = css.replace(m[0], 'url(' + dataUrl + ')');
-            } catch (e) {  }
-          }
-          out += css + '\n';
-        } catch (e) {  }
-      }
-      cssFontes = out;
-      return out;
-    }
-
-
-
-
-
-    async function inlinarImagens(doc) {
-      const imgs = Array.from(doc.querySelectorAll('img'));
-      await Promise.all(imgs.map(async (img) => {
-        const src = img.getAttribute('src');
-        if (!src || src.startsWith('data:')) return;
-        try {
-          img.src = await imagemParaDataUrl(new URL(src, doc.baseURI).href);
-        } catch (e) {  }
-      }));
-    }
-
-    function prepararIframePptx(iframe, src) {
-      return new Promise((resolve) => {
-        iframe.addEventListener('load', async function onLoad() {
-          iframe.removeEventListener('load', onLoad);
-          try {
-            const doc = iframe.contentDocument;
-            injetarStyle(doc, CSS_CAPTURA);
-            if (cssFontes) injetarStyle(doc, cssFontes);
-
-            const ajuste = AJUSTES_CAPTURA[src.split('?')[0]];
-            if (ajuste) {
-              if (ajuste.classeBody) doc.body.classList.add(ajuste.classeBody);
-              if (ajuste.esconder) injetarStyle(doc, ajuste.esconder + '{display:none!important}');
-            }
-
-            await inlinarImagens(doc);
-
-            /* vida.js anima os numeros; congela no valor final antes da captura */
-            if (iframe.contentWindow && iframe.contentWindow.Vida) iframe.contentWindow.Vida.finalizar();
-
-
-            if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
-          } catch (e) {  }
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        });
-        iframe.src = src;
-      });
-    }
-
-    async function gerarPPTX() {
-      const original = btnPptx.textContent;
-      btnPptx.disabled = true;
-
-
-
-
-
-
-
-
-
-
-
-      const stageA = document.createElement('iframe');
-      stageA.style.cssText = 'position:fixed; left:-99999px; top:0; width:1920px; height:1080px; border:0;';
-      const stageB = stageA.cloneNode();
-      document.body.appendChild(stageA);
-      document.body.appendChild(stageB);
-      const stages = [stageA, stageB];
-
-      try {
-        btnPptx.textContent = 'Preparando…';
-
-
-        await anexosProntos;
-        await carregarFontesInline();
-
-
-        if (cssFontes && !document.body.dataset.fontesPptx) {
-          injetarStyle(document, cssFontes);
-          document.body.dataset.fontesPptx = '1';
-          if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        }
-
-
-
-
-
-
-
-        const paginasPptx = [...document.querySelectorAll('#sheets .page')];
-        const pptx = new PptxGenJS();
-        pptx.layout = 'LAYOUT_WIDE';
-
-
-
-
-        const idxArquivos = [];
-        for (let i = 0; i < paginasPptx.length; i++) {
-          if (paginasPptx[i].dataset.file) idxArquivos.push(i);
-        }
-        let ptrArquivo = 0;
-
-
-        const preparos = new Map();
-        let proximaStage = 0;
-        function agendarProximo() {
-          if (ptrArquivo >= idxArquivos.length) return;
-          const idx = idxArquivos[ptrArquivo++];
-          const stage = stages[proximaStage % 2];
-          proximaStage++;
-          preparos.set(idx, prepararIframePptx(stage, paginasPptx[idx].dataset.file).then(() => stage));
-        }
-
-        agendarProximo();
-        agendarProximo();
-
-        for (let i = 0; i < paginasPptx.length; i++) {
-          const page = paginasPptx[i];
-          btnPptx.textContent = 'Gerando ' + (i + 1) + '/' + paginasPptx.length + '…';
-          let canvas;
-          if (page.dataset.file) {
-            const stage = await preparos.get(i);
-            canvas = await html2canvas(stage.contentDocument.body, {
-              foreignObjectRendering: true,
-              useCORS: true,
-              width: 1920,
-              height: 1080,
-              scale: PPTX_LARGURA / 1920,
-              backgroundColor: '#ffffff'
-            });
-
-
-
-
-            agendarProximo();
-          } else {
-
-
-
-            canvas = await html2canvas(page, {
-              useCORS: true,
-              scale: PPTX_LARGURA / page.offsetWidth,
-              backgroundColor: '#ffffff'
-            });
-          }
-          pptx.addSlide().addImage({ data: canvas.toDataURL('image/jpeg', PPTX_JPEG), x: 0, y: 0, w: 13.333, h: 7.5 });
-        }
-
-        btnPptx.textContent = 'Salvando…';
-        await pptx.writeFile({ fileName: RELATORIO.meta.arquivoPptx || 'Relatorio-Trimestral.pptx' });
-      } catch (err) {
-        console.error('Falha ao gerar o PowerPoint:', err);
-        alert('Não foi possível gerar o PowerPoint. Veja o console para detalhes.');
-      } finally {
-        document.body.removeChild(stageA);
-        document.body.removeChild(stageB);
-        btnPptx.textContent = original;
-        btnPptx.disabled = false;
-      }
-    }
-
-    btnPptx.addEventListener('click', gerarPPTX);
   </script>
   <script src="a11y.js" defer></script>
 </body>

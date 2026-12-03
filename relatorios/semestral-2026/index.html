@@ -675,6 +675,27 @@
     .pptx-nao { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.75); border: 1px solid rgba(255,255,255,0.18) !important; }
     .pptx-nao:hover { background: rgba(255,255,255,0.16); color: #fff; }
     .pptx-acoes button:focus-visible { outline: 2px solid #4dcfff; outline-offset: 2px; }
+
+    /* ---- aviso de PowerPoint disponivel (painel de ajuda) ---- */
+    .hint-baixar {
+      margin-left: auto;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #F2A900;
+      color: #103050;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .hint-baixar:hover { background: #d99400; }
+    .hint-baixar:focus-visible { outline: 2px solid #4dcfff; outline-offset: 2px; }
   </style>
 </head>
 
@@ -767,9 +788,11 @@
           style="background:rgba(242,169,0,0.2); border-color:rgba(242,169,0,0.4); color:#f2a900;"><i
             class="fa-solid fa-file-powerpoint" aria-hidden="true"></i></div>
         <div class="hint-text">
-          <strong>Baixar PowerPoint</strong>
-          <span>Baixe os slides em .pptx para editar ou apresentar</span>
+          <strong>PowerPoint disponível para download</strong>
+          <span>Baixe os slides em .pptx aqui ou, a qualquer momento, pelo ícone do PowerPoint no canto superior direito</span>
         </div>
+        <a class="hint-baixar" href="Relatorio-Semestral-2026-1S.pptx" download="Relatorio-Semestral-2026-1S.pptx"><i class="fa-solid fa-download"
+            aria-hidden="true"></i> Baixar</a>
       </div>
 
       <button class="dismiss-btn" onclick="toggleHints()">Entendido</button>
