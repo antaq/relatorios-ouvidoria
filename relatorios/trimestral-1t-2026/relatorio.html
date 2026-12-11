@@ -11,9 +11,6 @@
   ║   • Os 47 iframes não são mais criados de uma vez. Cada página só monta   ║
   ║     o slide quando chega perto da tela (IntersectionObserver) e é         ║
   ║     desmontada quando fica longe — navegar fica leve.                     ║
-  ║   • Para imprimir, use o botão "Preparar impressão": ele monta tudo em    ║
-  ║     lotes, espera carregar (com barra de progresso) e só então chama o    ║
-  ║     print. Isso evita páginas em branco por iframe não carregado.         ║
   ║                                                                           ║
   ║  ANEXOS: o conteúdo que no slide só aparece ao clicar (glossário,         ║
   ║  decretos, leis, normativos, carta de serviços, bases de dados abertos)   ║
@@ -95,11 +92,16 @@
       color: #cbd5e1;
     }
 
-    .btn-print {
+    .toolbar-actions {
       margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+
+    .btn-pptx {
       border: 0;
       cursor: pointer;
-      background: #0090C0;
       color: #fff;
       font-weight: 700;
       font-size: 13px;
@@ -108,35 +110,10 @@
       transition: background .2s;
     }
 
-    .btn-print:hover {
-      background: #0070C0;
-    }
+    .btn-pptx { background: #F2A900; color: #103050; }
+    .btn-pptx:hover { background: #d99400; }
+    .btn-pptx { display: inline-block; text-decoration: none; }
 
-    .btn-print[disabled] {
-      background: #475569;
-      cursor: progress;
-    }
-
-    .prog {
-      width: 190px;
-      height: 6px;
-      border-radius: 3px;
-      background: #1e293b;
-      overflow: hidden;
-      display: none;
-    }
-
-    .prog.on {
-      display: block;
-    }
-
-    .prog i {
-      display: block;
-      height: 100%;
-      width: 0;
-      background: #0090C0;
-      transition: width .2s;
-    }
 
     /* ───────────────────────────── Folhas ───────────────────────────────── */
     .sheets {
@@ -345,13 +322,11 @@
   <div class="toolbar">
     <div>
       <h1>Relatório Trimestral · Ouvidoria ANTAQ — versão para impressão</h1>
-      <p class="hint">
-        Clique em <b>Preparar impressão</b> (carrega todos os slides antes de imprimir). Depois:
-        <b>Layout Paisagem</b> · <b>Margens: Nenhuma</b> · marque <b>Gráficos de segundo plano</b>.
-      </p>
     </div>
-    <div class="prog" id="prog"><i></i></div>
-    <button class="btn-print" id="btnPrint">🖨️ Preparar impressão</button>
+    <div class="toolbar-actions">
+      <a class="btn-pptx" href="1o-Relatorio-Trimestral-2026-Ouvidoria-ANTAQ.pptx" download="1o-Relatorio-Trimestral-2026-Ouvidoria-ANTAQ.pptx"
+        title="Baixar o arquivo PowerPoint (.pptx) do relatório">📊 Baixar PowerPoint</a>
+    </div>
   </div>
 
   <div class="sheets" id="sheets"></div>
@@ -544,52 +519,6 @@
       }
     }
 
-    /* ════════════════════════════════════════════════════════════════════
-       5. PREPARAR IMPRESSÃO — monta tudo em lotes e espera carregar
-       ════════════════════════════════════════════════════════════════════ */
-    const btn = document.getElementById('btnPrint');
-    const prog = document.getElementById('prog');
-    const barra = prog.querySelector('i');
-
-    function esperar(frame) {
-      return new Promise(res => {
-        if (!frame) return res();
-        let pronto = false;
-        const ok = () => { if (!pronto) { pronto = true; res(); } };
-        frame.addEventListener('load', () => setTimeout(ok, 220));
-        setTimeout(ok, 6000); // rede lenta não trava a fila
-      });
-    }
-
-    async function prepararEImprimir() {
-      btn.disabled = true;
-      prog.classList.add('on');
-      const alvos = paginas.filter(p => p.dataset.file);
-      const LOTE = 4;
-      for (let i = 0; i < alvos.length; i += LOTE) {
-        const lote = alvos.slice(i, i + LOTE);
-        await Promise.all(lote.map(p => {
-          p.dataset.fixo = '1';               // não desmontar mais
-          const f = p.querySelector('iframe') || montar(p);
-          return p.dataset.montado === '1' && f && !f.dataset.pronto
-            ? esperar(f).then(() => { f.dataset.pronto = '1'; })
-            : Promise.resolve();
-        }));
-        barra.style.width = Math.round(((i + LOTE) / alvos.length) * 100) + '%';
-      }
-      barra.style.width = '100%';
-      btn.textContent = '🖨️ Imprimir / Salvar PDF';
-      btn.disabled = false;
-      btn.onclick = () => window.print();
-      setTimeout(() => { prog.classList.remove('on'); window.print(); }, 400);
-    }
-
-    btn.addEventListener('click', prepararEImprimir);
-
-    // Ctrl+P direto: pelo menos monta tudo (pode não dar tempo de carregar)
-    window.addEventListener('beforeprint', () => {
-      paginas.forEach(p => { p.dataset.fixo = '1'; montar(p); });
-    });
 
     gerarAnexos();
   </script>
