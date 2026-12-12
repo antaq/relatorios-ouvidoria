@@ -105,7 +105,7 @@ window.RELATORIO = {
       }
     },
     'slide-37.html': {
-      titulo: 'Dados Abertos — bases publicadas', sel: '.base-chip',
+      titulo: 'Dados Abertos — bases publicadas e previstas no PDA 2026-2028', sel: '.base-chip',
       ler: (el, txt) => ({
         num: el.dataset.num || '', nome: el.dataset.title || txt(el, '.bt-name'),
         tag: '', desc: txt(el, '.bt-desc'), src: el.dataset.link || ''

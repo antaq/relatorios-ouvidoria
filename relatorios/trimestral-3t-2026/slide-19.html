@@ -342,12 +342,12 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        layout: { padding: { top: 30, right: 16, left: 6 } },
+        layout: { padding: { top: 30, right: 60, left: 60 } },
         animation: REDUCED ? false : { duration: 1100, easing: 'easeOutQuart' },
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: {
           x: { grid: { display: false }, ticks: { color: '#6b7280', font: { family: 'Montserrat', size: 13, weight: '600' } } },
-          y: { beginAtZero: true, grid: { color: '#eef2f7' }, ticks: { color: '#6b7280', font: { family: 'Montserrat', size: 13, weight: '600' } } }
+          y: { beginAtZero: true, grid: { color: '#eef2f7' }, ticks: { color: '#6b7280', font: { family: 'Montserrat', size: 13, weight: '600' } }, afterFit: (s) => { s.width = Math.max(s.width, 44); } }
         }
       },
       plugins: [pointLabels, lastHalo]

@@ -2,6 +2,11 @@
 
 Numeração = nome do arquivo (`slide-NN.html`). Na numeração exibida/pedida pela Ouvidoria, some 1.
 
+## Revisão 3T/2026 (11/12/2026): ainda pendente
+- **slide-27 (item 3 da revisão):** 258 · 106 · 152 · 103 são os números do 1T. Confirmar com os dados do 3T e se as 258 estão dentro das 372 respondidas (slide-26). Há um comentário `PENDENTE` no código. O `<title>` ainda diz "sancionatórios".
+- **slide-35 (item 10 da revisão):** o total de 262 respostas por unidade é igual ao do semestral (1º semestre). Falta confirmar se é do 3T, qual a base do número e se o selo fica "Transparência ativa" ou vira "passiva".
+- **Atualizado pela revisão (vale sobre o que está abaixo):** encaminhadas a outros órgãos = 24 e tempo médio = 10,5 dias (Painel Resolveu). O slide-18 usa 2 casas decimais (73,81% / 26,19%).
+
 ## Já aplicado (não precisa de nada)
 slide-01 (ficha técnica do semestral; chefe da SAC: Vanessa Botelho Rodrigues), slide-02 (sumário conferido com o deck, inclui Q&A slide-38), slide-18, 19, 23, 24, 26 (incl. tempo médio 10,6 dias e arquivamento 43 por falta de clareza/dados e 2 por duplicidade), 32 (parcial), 33 (parcial), 40 (parcial).
 Base (Tabela de Conferência oficial): ouvidoria 417 (372 resp., 45 arq., 12 enc.; tempo médio 10,6 dias) · LAI 148, 100% no prazo (9,9 / 11,4 / 12,5 dias; média 11,2) · total Fala.BR 565.
